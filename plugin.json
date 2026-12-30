@@ -16,6 +16,7 @@
   },
   "homepage": "https://www.packagemaze.com/docs/connect-your-agent/",
   "repository": "https://github.com/packagemaze/antigravity-plugin",
+  "license": "Apache-2.0",
   "keywords": [
     "packagemaze",
     "packages",
