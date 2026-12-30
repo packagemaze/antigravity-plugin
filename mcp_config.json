@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "packagemaze": {
+      "url": "https://api.packagemaze.com/mcp"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "packagemaze",
+  "displayName": "PackageMaze",
+  "description": "Manage private Feeds, preflight dependencies against Feed policies, configure repository and CI setup, and diagnose package install failures.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Set up this repository to install dependencies through PackageMaze",
+    "Preflight adding lodash and axios against our Feed policies",
+    "Diagnose why my latest package install failed"
+  ],
+  "author": {
+    "name": "PackageMaze",
+    "url": "https://www.packagemaze.com"
+  },
+  "homepage": "https://www.packagemaze.com/docs/connect-your-agent/",
+  "repository": "https://github.com/packagemaze/antigravity-plugin",
+  "keywords": [
+    "packagemaze",
+    "packages",
+    "feeds",
+    "npm",
+    "pypi",
+    "nuget",
+    "maven",
+    "hex",
+    "dependencies",
+    "supply-chain"
+  ]
+}
