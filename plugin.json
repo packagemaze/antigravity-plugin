@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "packagemaze",
   "displayName": "PackageMaze",
-  "description": "Manage private Feeds, preflight dependencies against Feed policies, configure repository and CI setup, and diagnose package install failures.",
+  "description": "Host, control, and track every package from Antigravity. Check dependencies against Feed policies, set up repos and CI, and fix refused installs.",
   "version": "1.0.0",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
