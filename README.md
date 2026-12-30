@@ -32,3 +32,12 @@ Validate and test this plugin locally with the Antigravity CLI:
 agy plugin validate --strict .
 agy plugin install .
 ```
+
+## Documentation
+
+- [PackageMaze documentation](https://www.packagemaze.com/docs/)
+- [Connect your agent](https://www.packagemaze.com/docs/connect-your-agent/)
+- [Cloud agents and sandboxes](https://www.packagemaze.com/docs/cloud-agents-and-sandboxes/)
+- [Fix a failing install](https://www.packagemaze.com/docs/fix-a-failing-install/)
+- [Live MCP tool catalog](https://api.packagemaze.com/v1/mcp/tools)
+- Support: [support@packagemaze.com](mailto:support@packagemaze.com)
