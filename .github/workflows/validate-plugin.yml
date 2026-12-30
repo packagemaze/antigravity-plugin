@@ -1,0 +1,120 @@
+name: Validate Antigravity plugin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install jsonschema
+        run: pip install --quiet jsonschema
+
+      - name: Validate plugin manifest, MCP config, rules, and assets
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import urllib.request
+          import jsonschema
+
+          root = pathlib.Path(".")
+
+          # 1. Validate plugin.json against the official Antigravity schema
+          manifest_path = root / "plugin.json"
+          assert manifest_path.is_file(), "Missing plugin.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+          schema_url = manifest.get("$schema", "https://antigravity.google/schemas/v1/plugin.json")
+          with urllib.request.urlopen(schema_url, timeout=15) as resp:
+              schema = json.loads(resp.read().decode("utf-8"))
+          jsonschema.validate(instance=manifest, schema=schema)
+
+          # 2. Marketplace-required metadata and conventions
+          for field in ("name", "displayName", "description", "version", "logo", "author"):
+              assert manifest.get(field), f"Missing required Marketplace field: {field}"
+
+          assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", manifest["name"]), (
+              f"Plugin name must be lowercase kebab-case: {manifest['name']!r}"
+          )
+          assert not re.search(r"\b(plugin|mcp)\b", manifest["displayName"], re.I), (
+              f"displayName should not include 'Plugin' or 'MCP': {manifest['displayName']!r}"
+          )
+          assert re.fullmatch(r"\d+\.\d+\.\d+([-.+].+)?", manifest["version"]), (
+              f"version should follow SemVer: {manifest['version']!r}"
+          )
+
+          logo_path = root / manifest["logo"]
+          assert logo_path.is_file(), f"Logo asset not found: {manifest['logo']}"
+          assert logo_path.suffix.lower() in {".svg", ".png", ".jpg", ".jpeg", ".webp"}, (
+              f"Unsupported logo format: {logo_path.name}"
+          )
+
+          prompts = manifest.get("suggestedPrompts", [])
+          assert len(prompts) <= 3, f"suggestedPrompts may contain at most 3 items (found {len(prompts)})"
+
+          author = manifest["author"]
+          if isinstance(author, dict) and "url" in author:
+              assert author["url"].startswith("https://"), "author.url must start with https://"
+
+          for url_field in ("homepage", "repository"):
+              if url_field in manifest:
+                  assert manifest[url_field].startswith("https://"), f"{url_field} must start with https://"
+
+          # 3. Validate mcp_config.json
+          mcp_path = root / "mcp_config.json"
+          assert mcp_path.is_file(), "Missing mcp_config.json"
+          mcp = json.loads(mcp_path.read_text(encoding="utf-8"))
+          servers = mcp.get("mcpServers")
+          assert isinstance(servers, dict) and servers, "mcp_config.json must define at least one server in mcpServers"
+          for server_name, cfg in servers.items():
+              assert isinstance(cfg, dict), f"Server entry {server_name!r} must be an object"
+              endpoint = cfg.get("url") or cfg.get("serverUrl")
+              assert endpoint and endpoint.startswith("https://"), (
+                  f"Remote MCP server {server_name!r} must define an https:// url or serverUrl"
+              )
+              assert "clientSecret" not in cfg.get("oauth", {}), (
+                  f"Never commit plaintext oauth.clientSecret in {server_name!r}"
+              )
+
+          # 4. Validate README.md and rules/
+          readme_path = root / "README.md"
+          assert readme_path.is_file() and readme_path.read_text(encoding="utf-8").strip(), (
+              "README.md must exist and be non-empty"
+          )
+
+          rules_dir = root / "rules"
+          if rules_dir.is_dir():
+              for rule_file in sorted(rules_dir.glob("*.md")):
+                  text = rule_file.read_text(encoding="utf-8").strip()
+                  assert text, f"Rule file is empty: {rule_file}"
+
+          # 5. Validate skills/ if present (frontmatter name must match parent directory)
+          skills_dir = root / "skills"
+          if skills_dir.is_dir():
+              for skill_dir in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+                  skill_md = skill_dir / "SKILL.md"
+                  assert skill_md.is_file(), f"Missing SKILL.md in {skill_dir}"
+                  content = skill_md.read_text(encoding="utf-8")
+                  m = re.match(r"^---\n(.*?)\n---\n", content, re.S)
+                  assert m, f"Missing YAML frontmatter in {skill_md}"
+                  name_match = re.search(r"^name:\s*['\"]?([^\s'\"]+)['\"]?\s*$", m.group(1), re.M)
+                  assert name_match, f"Missing frontmatter name in {skill_md}"
+                  assert name_match.group(1) == skill_dir.name, (
+                      f"Skill name {name_match.group(1)!r} does not match directory {skill_dir.name!r}"
+                  )
+
+          print("All Antigravity plugin checks passed.")
+          PY
